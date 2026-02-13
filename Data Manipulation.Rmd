@@ -1,0 +1,79 @@
+# Part 3 - Data Manipulation Questions
+
+```{r}
+# upload healthcare dataset
+data <- read.csv("Healthcare Dataset.csv")
+```
+
+## Q6: 
+
+Using base R or dplyr, write code to extract all rows from the healthcare dataset where the Age is greater than 65.
+
+```{r}
+over_65 <- subset(data, Age > 65)
+head(over_65)
+```
+
+## Q7:
+
+In a data frame healthcare dataset, count the number of missing values in the Discharge Date column and remove all rows with missing Discharge dates.
+
+```{r}
+# count missing values
+sum(is.na(data$Discharge.Date))
+```
+
+```{r}
+# remove all rows with missing discharge dates
+data <- data[!is.na(data$Discharge.Date), ]
+```
+
+## Q8:
+
+Add a new column to the data frame called Age Group that categorizes patients as "Child" (under 18), "Adult" (18–64), or "Senior" (65 and over) based on their Age.
+
+```{r}
+library(dplyr)
+data <- data %>%
+  mutate(Age_Group = case_when(
+    Age < 18 ~ "Child",
+    Age <= 64 ~ "Adult",
+    Age > 64 ~ "Senior"
+  ))
+```
+
+## Q9:
+
+Using dplyr or any other library/function to calculate the average daily billing amount based the Billing Amount and the length of stay at the hospital for each hospital (Hint: Use Admission and Discharge Date for calculating the length of stay) using the healthcare dataset.
+
+```{r}
+library(dplyr)
+# make sure dates are read as dates
+data <- data %>%
+  mutate(
+    Date.of.Admission = as.Date(Date.of.Admission, format = "%m/%d/%Y"),
+    Discharge.Date = as.Date(Discharge.Date, format = "%m/%d/%Y")
+  )
+
+# calculate length of stay and daily billing, then average per hospital
+daily_avg <- data %>%
+  mutate(
+    Length.Stay = as.numeric(Discharge.Date - Date.of.Admission),
+    Daily.Billing = Billing.Amount / Length.Stay
+  ) %>%
+  filter(!is.na(Daily.Billing), Length.Stay > 0) %>%
+  group_by(Hospital) %>%
+  summarise(Avg.Daily.Billing = mean(Daily.Billing, na.rm = TRUE))
+
+head(daily_avg)
+```
+
+## Q10:
+
+Write R code to count the number of admissions per hospital in a data frame with columns Hospital and patient from the healthcare dataset
+
+```{r}
+admission_counts <- aggregate(patient ~ Hospital, data = data, FUN = length)
+colnames(admission_counts)[2] <- "Number_Admissions"
+head(admission_counts, 10)
+```
